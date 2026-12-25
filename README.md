@@ -6,9 +6,14 @@ Money sent for a purpose (care, school) can only be used for that purpose.
 The payer locks USDC in a plan, the provider confirms a step, the recipient approves it, and the provider is paid.
 
 ## Status
-Contract unit tested. TypeScript package tested offline. Demo page builds.
-Not yet deployed, and passkey payments are not yet tested on testnet.
+Deployed to Stellar testnet. A full payment (lock, confirm, approve) has run with three passkey wallets.
 Unaudited, testnet only.
+
+## Proof on testnet
+- Contract: [CCV2P35B…52KU4](https://lab.stellar.org/r/testnet/contract/CCV2P35BURDLVDWPTFIONUACOSJHIQUXYFJXLFNU73QBRVGM4FU52KU4)
+- [Money locked](https://stellar.expert/explorer/testnet/tx/40c46d23927916a8c59a71fbcfb3c2316af1b593ed09999ebafbfb675e09a13c)
+- [Provider confirms](https://stellar.expert/explorer/testnet/tx/5b54f57c07a497f5f34cd6e4130d8a154e68d8a47f86c32205c1a33013920fbe)
+- [Recipient approves, provider paid](https://stellar.expert/explorer/testnet/tx/50b1081f02a4b140950aa9595d3c3c7abbb8a66565eff71bfdbd4202018c5b69)
 
 ## Test
     cargo test --lib
@@ -31,7 +36,7 @@ In the page: create three wallets (payer, recipient, provider) and note each add
 Give the payer test USDC with `./scripts/mint.sh <payer C address>`.
 Sign in as payer and lock money, as provider and confirm, then as recipient and approve.
 
-The demo uses a self-issued test USDC, not Circle's, and a public testnet relayer for fees.
+The demo uses a self-issued test USDC, not Circle's, and its own fee relayer (demo/relayer.ts), which needs CHANNELS_API_KEY in demo/.env.local.
 
 ## Rules
 - `create_plan` (payer): locks the total; up to 10 steps, deadline up to 90 days

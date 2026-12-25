@@ -18,4 +18,4 @@ await kit.signAndSubmit(tx); // payer's passkey, via smart-account-kit
 Then the provider signs `confirmStep(id, 0)` and the recipient signs `approveStep(id, 0)`.
 Also: `cancel`, `refundExpired`, `getPlan`.
 
-Not yet run against a live network, and passkey signing is not yet tested.
+Run on testnet with passkey wallets through the demo.

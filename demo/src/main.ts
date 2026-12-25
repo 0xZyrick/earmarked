@@ -11,8 +11,8 @@ const kit = new SmartAccountKit({
   networkPassphrase,
   accountWasmHash: "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
   webauthnVerifierAddress: "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
-  // Public testnet relayer: pays the fees, so no secret key lives in the browser.
-  relayerUrl: "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev",
+  // Our own relayer (see relayer.ts) pays the fees.
+  relayerUrl: `${location.origin}/relayer`,
   storage: new IndexedDBStorage(),
 });
 
@@ -45,6 +45,18 @@ function status(text: string, hash?: string) {
   a.textContent = " View transaction";
   $("status").append(a);
 }
+
+// Contract error numbers, turned into plain words. #10 comes from the USDC token.
+const reasons: Record<string, string> = {
+  "1": "That plan does not exist.",
+  "2": "Check the plan: the provider must be a different wallet from the payer and recipient.",
+  "3": "This step is not ready for that yet, or is already done.",
+  "4": "The deadline has passed.",
+  "5": "The deadline has not passed yet.",
+  "6": "There is nothing left to return.",
+  "10": "This wallet does not have enough test USDC.",
+};
+const explain = (message: string) => reasons[/Error\(Contract, #(\d+)\)/.exec(message)?.[1] ?? ""] ?? message;
 
 function render() {
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === role));
@@ -106,7 +118,7 @@ function on(id: string, action: () => Promise<void>) {
     try {
       await action();
     } catch (error) {
-      status(`That did not work: ${error instanceof Error ? error.message : error}`);
+      status(`That did not work: ${explain(error instanceof Error ? error.message : String(error))}`);
     }
     busy = false;
     render();
@@ -183,7 +195,11 @@ $("share").onclick = async () => {
   status(`Link for the ${next} copied.`);
 };
 for (const b of $("tabs").querySelectorAll("button"))
-  b.onclick = () => {
+  b.onclick = async () => {
+    if (busy || role === b.dataset.role) return;
+    // Each tab is a different person, so a sign-in never carries over.
+    await kit.disconnect();
+    me = "";
     role = b.dataset.role as Role;
     status("");
     render();
