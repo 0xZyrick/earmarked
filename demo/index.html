@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earmark: money with a purpose</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header>
+  <h1>Money that only pays for what you meant</h1>
+  <p>Lock it for care or school. It moves when the provider confirms and the recipient approves. Testnet demo.</p>
+</header>
+<nav id="tabs">
+  <button data-role="payer">Payer</button>
+  <button data-role="provider">Provider</button>
+  <button data-role="recipient">Recipient</button>
+</nav>
+<section>
+  <p id="me">Sign in with this person’s passkey.</p>
+  <button id="signin">Sign in</button>
+  <button id="create" class="quiet">Create wallet</button>
+  <button id="copy" class="quiet" hidden>Copy address</button>
+</section>
+<section id="payerForm">
+  <h2>Set money aside</h2>
+  <label>What is it for?<input id="label" value="Antenatal visit" maxlength="40"></label>
+  <label>Amount (test USDC)<input id="amount" value="10" inputmode="decimal"></label>
+  <label>Recipient address<input id="recipient" placeholder="C…"></label>
+  <label>Provider address<input id="provider" placeholder="C…"></label>
+  <button id="createPlan">Lock money</button>
+</section>
+<section>
+  <h2>Plan</h2>
+  <div class="row"><input id="planId" inputmode="numeric" placeholder="Plan number" aria-label="Plan number"><button id="show" class="quiet">Open</button></div>
+  <article id="card" hidden></article>
+  <button id="act" hidden></button>
+  <button id="share" class="quiet" hidden>Copy link to this plan</button>
+</section>
+<p id="status" role="status"></p>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["contracts/earmark"]
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+panic = "abort"
+codegen-units = 1
+lto = true
+strip = "symbols"

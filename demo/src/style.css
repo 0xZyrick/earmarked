@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; --bg:#eef3f1; --paper:#fff; --ink:#14342b; --go:#1f7a5a; --on:#fff; --stamp:#5b3fa8; --line:#b9cbc4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f211c; --paper:#17302a; --ink:#e6f1ed; --go:#62d2a4; --on:#0f211c; --stamp:#c3adff; --line:#3b5a50; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0 auto; max-width: 32rem; padding: 1.5rem 1rem 3rem; background: var(--bg); color: var(--ink); font: 1rem/1.5 "Bricolage Grotesque", system-ui, sans-serif; }
+h1 { font-size: 2rem; line-height: 1.1; margin: 0 0 .5rem; }
+h2 { font-size: 1.15rem; }
+section { margin-top: 1.5rem; }
+label { display: block; margin-bottom: .75rem; }
+input, button { font: inherit; padding: .65rem .9rem; border-radius: 8px; border: 1px solid var(--line); }
+input { width: 100%; background: var(--paper); color: var(--ink); }
+button { background: var(--go); border-color: var(--go); color: var(--on); cursor: pointer; }
+button.quiet, nav button { background: transparent; color: var(--ink); border-color: var(--line); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+nav { display: flex; border-bottom: 2px solid var(--ink); margin-top: 1.5rem; }
+nav button { flex: 1; border: 0; border-radius: 8px 8px 0 0; }
+nav button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.row { display: flex; gap: .5rem; margin-bottom: .75rem; }
+article { background: var(--paper); border: 1px solid var(--line); border-bottom: 3px dashed var(--line); padding: 1.25rem; margin-bottom: .75rem; }
+article strong { display: block; font-size: 2.25rem; }
+.stamp { display: inline-block; border: 3px double var(--stamp); color: var(--stamp); border-radius: 6px; padding: .1rem .6rem; font-weight: 700; rotate: -4deg; }
+ol { display: flex; gap: .25rem; list-style: none; padding: 0; }
+li { flex: 1; border-top: 5px solid var(--line); padding-top: .25rem; font-size: .85rem; }
+li.done { border-color: var(--go); font-weight: 700; }
+#status { overflow-wrap: anywhere; }
+a { color: inherit; }
