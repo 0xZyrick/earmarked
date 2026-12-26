@@ -33,5 +33,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/melvina0x/earmark.git",
+    "directory": "sdk"
   }
 }
