@@ -1,4 +1,4 @@
-# Earmark on Stellar
+# Earmarked on Stellar
 
 Send money that can only be spent on what you sent it for.
 

@@ -1,4 +1,4 @@
-//! Earmark: money locked for a stated purpose.
+//! Earmarked: money locked for a stated purpose.
 //! The provider confirms a step, then the recipient approves it, and only then is the provider paid.
 //! Unaudited. Testnet only.
 #![no_std]
@@ -84,10 +84,10 @@ pub struct Created {
 }
 
 #[contract]
-pub struct Earmark;
+pub struct Earmarked;
 
 #[contractimpl]
-impl Earmark {
+impl Earmarked {
     /// `token` is the one asset this deployment holds (USDC).
     pub fn __constructor(env: Env, token: Address) {
         env.storage().instance().set(&Key::Token, &token);
@@ -178,7 +178,7 @@ impl Earmark {
     }
 }
 
-impl Earmark {
+impl Earmarked {
     fn token(env: &Env) -> token::Client<'_> {
         token::Client::new(env, &env.storage().instance().get(&Key::Token).unwrap())
     }

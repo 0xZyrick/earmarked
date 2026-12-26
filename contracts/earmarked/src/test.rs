@@ -5,7 +5,7 @@ use soroban_sdk::{token::StellarAssetClient, vec};
 
 struct T<'a> {
     env: Env,
-    c: EarmarkClient<'a>,
+    c: EarmarkedClient<'a>,
     usdc: token::Client<'a>,
     payer: Address,
     recipient: Address,
@@ -21,7 +21,7 @@ fn setup<'a>() -> T<'a> {
     let recipient = Address::generate(&env);
     let provider = Address::generate(&env);
     StellarAssetClient::new(&env, &asset).mint(&payer, &100);
-    let c = EarmarkClient::new(&env, &env.register(Earmark, (asset.clone(),)));
+    let c = EarmarkedClient::new(&env, &env.register(Earmarked, (asset.clone(),)));
     let spec = |a: i128| StepSpec { provider: provider.clone(), amount: a, label: String::from_str(&env, "visit") };
     let id = c.create_plan(&payer, &recipient, &vec![&env, spec(30), spec(70)], &1000);
     T { usdc: token::Client::new(&env, &asset), env, c, payer, recipient, provider, id }

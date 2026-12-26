@@ -1,6 +1,6 @@
 import "./polyfill";
 import { IndexedDBStorage, SmartAccountKit } from "smart-account-kit";
-import { Earmark, usdc, type Plan } from "earmark";
+import { Earmarked, explain, usdc, type Plan } from "earmarked";
 
 const env = import.meta.env;
 const rpcUrl = "https://soroban-testnet.stellar.org";
@@ -16,10 +16,9 @@ const kit = new SmartAccountKit({
   storage: new IndexedDBStorage(),
 });
 
-const pay = new Earmark({
+const pay = Earmarked.testnet({
   contractId: env.VITE_CONTRACT_ID,
-  rpcUrl,
-  networkPassphrase,
+  tokenId: env.VITE_TOKEN_ID,
   source: env.VITE_SOURCE,
 });
 
@@ -45,18 +44,6 @@ function status(text: string, hash?: string) {
   a.textContent = " View transaction";
   $("status").append(a);
 }
-
-// Contract error numbers, turned into plain words. #10 comes from the USDC token.
-const reasons: Record<string, string> = {
-  "1": "That plan does not exist.",
-  "2": "Check the plan: the provider must be a different wallet from the payer and recipient.",
-  "3": "This step is not ready for that yet, or is already done.",
-  "4": "The deadline has passed.",
-  "5": "The deadline has not passed yet.",
-  "6": "There is nothing left to return.",
-  "10": "This wallet does not have enough test USDC.",
-};
-const explain = (message: string) => reasons[/Error\(Contract, #(\d+)\)/.exec(message)?.[1] ?? ""] ?? message;
 
 function render() {
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.role === role));
@@ -118,7 +105,7 @@ function on(id: string, action: () => Promise<void>) {
     try {
       await action();
     } catch (error) {
-      status(`That did not work: ${explain(error instanceof Error ? error.message : String(error))}`);
+      status(`That did not work: ${explain(error).message}`);
     }
     busy = false;
     render();
@@ -142,7 +129,7 @@ function signedIn(address: string) {
 }
 
 on("create", async () => {
-  const wallet = await kit.createWallet("Earmark", `${role}-${Date.now()}`, { autoSubmit: true });
+  const wallet = await kit.createWallet("Earmarked", `${role}-${Date.now()}`, { autoSubmit: true });
   if (wallet.submitResult && !wallet.submitResult.success) throw new Error(wallet.submitResult.error.message);
   signedIn(wallet.contractId);
   status("Wallet created.");

@@ -8,6 +8,6 @@ ME=$(stellar keys address deployer)
 TOKEN=$(stellar contract id asset --asset "USDC:$ME" $NET)
 stellar contract asset deploy --asset "USDC:$ME" --source deployer $NET >/dev/null 2>&1 || echo "Test USDC already deployed"
 stellar contract build
-ID=$(stellar contract deploy --wasm target/wasm32v1-none/release/earmark.wasm --source deployer $NET -- --token "$TOKEN")
+ID=$(stellar contract deploy --wasm target/wasm32v1-none/release/earmarked.wasm --source deployer $NET -- --token "$TOKEN")
 printf 'VITE_CONTRACT_ID=%s\nVITE_TOKEN_ID=%s\nVITE_SOURCE=%s\n' "$ID" "$TOKEN" "$ME" > demo/.env
 cat demo/.env

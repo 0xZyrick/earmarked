@@ -1,35 +1,27 @@
-import { Address, contract, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { EarmarkedError, explain } from "./errors.js";
+import type { Plan, StepInput } from "./plan.js";
+
+export * from "./errors.js";
+export * from "./plan.js";
 
 export interface Config {
   contractId: string;
+  tokenId: string;
   rpcUrl: string;
   networkPassphrase: string;
-  /** Funded G-address used to build and simulate transactions. */
+  /** Any funded G-address. Used only to build and simulate transactions. */
   source: string;
 }
 
-export interface StepInput {
-  provider: string;
-  /** Token base units. USDC has 7 decimals: see `usdc()`. */
-  amount: bigint;
-  label: string;
-}
-
-export type Status = "Pending" | "Confirmed" | "Paid" | "Refunded";
-
-export interface Plan {
-  payer: string;
-  recipient: string;
-  deadline: bigint;
-  steps: (StepInput & { status: Status })[];
-}
-
-/** "12.5" -> 125000000n */
-export function usdc(value: string): bigint {
-  const m = /^(\d+)(?:\.(\d{1,7}))?$/.exec(value);
-  if (!m) throw new Error(`Invalid USDC amount: ${value}`);
-  return BigInt(m[1] + (m[2] ?? "").padEnd(7, "0"));
-}
+/** The shared testnet deployment. Testnet resets wipe it; override any field to use your own. */
+export const TESTNET: Readonly<Config> = {
+  contractId: "CCV2P35BURDLVDWPTFIONUACOSJHIQUXYFJXLFNU73QBRVGM4FU52KU4",
+  tokenId: "CDQXLAP3WLIVOVH5AUTEPILNERHNNDJIE3RGE7YJGK6U4DOZAQZ3DZDO",
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  networkPassphrase: "Test SDF Network ; September 2015",
+  source: "GBH2LO7AFMCEDSXBHNQXHGB7WM7D5IUAKTTQ2E4A65PPQKME6SS3N5K7",
+};
 
 const address = (a: string): xdr.ScVal => new Address(a).toScVal();
 const u64 = (n: bigint): xdr.ScVal => nativeToScVal(n, { type: "u64" });
@@ -46,28 +38,55 @@ export function encodeSteps(steps: StepInput[]): xdr.ScVal {
   );
 }
 
-/**
- * Every method returns an unsigned, simulated transaction.
- * The app signs it with the user's own wallet, e.g. `kit.signAndSubmit(tx)` from smart-account-kit.
- */
-export class Earmark {
-  constructor(private readonly config: Config) {}
+export interface NewPlan {
+  payer: string;
+  recipient: string;
+  steps: StepInput[];
+  deadline: Date;
+}
 
-  private build<T>(method: string, args: xdr.ScVal[], parse: (v: xdr.ScVal) => T = () => undefined as T) {
-    const { contractId, rpcUrl, networkPassphrase, source } = this.config;
-    return contract.AssembledTransaction.build<T>({
-      contractId,
-      rpcUrl,
-      networkPassphrase,
-      publicKey: source,
-      method,
-      args,
-      parseResultXdr: parse,
-    });
+/** The contract's rules, checked before any network call so the message can be specific. */
+export function checkPlan(p: NewPlan, now = new Date()): void {
+  const bad = (message: string): never => {
+    throw new EarmarkedError("BAD_PLAN", message);
+  };
+  if (p.steps.length < 1 || p.steps.length > 10) bad("A plan needs 1 to 10 steps.");
+  const left = p.deadline.getTime() - now.getTime();
+  if (!(left > 0 && left <= 90 * 86_400_000)) bad("The deadline must be in the future, at most 90 days away.");
+  for (const s of p.steps) {
+    if (s.amount <= 0n) bad(`"${s.label}" needs an amount above zero.`);
+    if (s.provider === p.payer || s.provider === p.recipient)
+      bad(`The provider of "${s.label}" must be a different wallet from the payer and recipient.`);
+  }
+}
+
+/**
+ * Methods that change something return a simulated transaction for the user's wallet to sign,
+ * e.g. `kit.signAndSubmit(tx)` from smart-account-kit. All failures are `EarmarkedError`.
+ */
+export class Earmarked {
+  constructor(readonly config: Config) {}
+
+  static testnet(overrides: Partial<Config> = {}): Earmarked {
+    return new Earmarked({ ...TESTNET, ...overrides });
   }
 
-  /** Signed by the payer. `deadline` must be within 90 days. */
-  createPlan(p: { payer: string; recipient: string; steps: StepInput[]; deadline: Date }) {
+  private async build<T>(method: string, args: xdr.ScVal[], parse: (v: xdr.ScVal) => T = () => undefined as T) {
+    const { contractId, rpcUrl, networkPassphrase, source } = this.config;
+    try {
+      const tx = await contract.AssembledTransaction.build<T>({
+        contractId, rpcUrl, networkPassphrase, publicKey: source, method, args, parseResultXdr: parse,
+      });
+      if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error);
+      return tx;
+    } catch (error) {
+      throw explain(error);
+    }
+  }
+
+  /** Signed by the payer. Locks the total of all steps. `tx.result` is the new plan number. */
+  async createPlan(p: NewPlan) {
+    checkPlan(p);
     const deadline = BigInt(Math.floor(p.deadline.getTime() / 1000));
     return this.build<bigint>(
       "create_plan",
@@ -77,21 +96,21 @@ export class Earmark {
   }
 
   /** Signed by the step's provider. */
-  confirmStep(planId: bigint, index: number) {
-    return this.build<void>("confirm_step", [u64(planId), u32(index)]);
+  confirmStep(planId: bigint, step: number) {
+    return this.build<void>("confirm_step", [u64(planId), u32(step)]);
   }
 
   /** Signed by the recipient. Pays the provider. */
-  approveStep(planId: bigint, index: number) {
-    return this.build<void>("approve_step", [u64(planId), u32(index)]);
+  approveStep(planId: bigint, step: number) {
+    return this.build<void>("approve_step", [u64(planId), u32(step)]);
   }
 
-  /** Signed by the payer. */
+  /** Signed by the payer. Returns unconfirmed steps. */
   cancel(planId: bigint) {
     return this.build<bigint>("cancel", [u64(planId)], (v) => scValToNative(v) as bigint);
   }
 
-  /** No user signature needed. Only works after the deadline. */
+  /** Only after the deadline. Money can only go to the payer. */
   refundExpired(planId: bigint) {
     return this.build<bigint>("refund_expired", [u64(planId)], (v) => scValToNative(v) as bigint);
   }
