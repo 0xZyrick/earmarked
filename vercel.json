@@ -3,5 +3,14 @@
   "installCommand": "npm install && (cd sdk && npm install && npm run build) && (cd demo && npm install)",
   "buildCommand": "cd demo && npm run build",
   "outputDirectory": "demo/dist",
-  "rewrites": [{ "source": "/relayer", "destination": "/api/relayer" }]
+  "rewrites": [
+    {
+      "source": "/relayer",
+      "destination": "/api/relayer"
+    },
+    {
+      "source": "/faucet",
+      "destination": "/api/faucet"
+    }
+  ]
 }
