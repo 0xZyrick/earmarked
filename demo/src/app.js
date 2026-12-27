@@ -618,7 +618,7 @@ function modalEl() {
   });
   let contrib = "together";
   const choiceBtns = [
-    ["just", "Just me", "I'll fund this myself"],
+    ["just", "Just me", "I pay, someone else sends"],
     ["together", "Together", "Invite family to chip in"]
   ].map(([key, title, sub]) => h(
     "button",
@@ -653,6 +653,7 @@ function modalEl() {
       : !/^\d+(\.\d{1,2})?$/.test(amount) || +amount <= 0 || +amount > 1e6 ? "Enter an amount above $0, with up to 2 decimals"
       : !dateInput.value || dateInput.value < dateInput.min || dateInput.value > dateInput.max ? "Pick a deadline within the next 89 days"
       : contrib === "just" && +amount > getState().balance ? `You have $${getState().balance}. Add test money first, or choose Together.`
+      : contrib === "just" && releaserId === "you" ? "Choose who will send it under “Who releases the funds?”. Add them first under People & Schools as Family."
       : schoolId === (releaserId === "you" ? getState().user.address : releaserId) ? "The school can't also be the one who releases" : "";
     problem.textContent = bad;
     if (bad) return;
@@ -661,7 +662,7 @@ function modalEl() {
     ui.preselect = null;
     render();
     let made;
-    if (await progress("Creating lock", async (step) => { made = await createLock(input, step); return made.hash; }) && input.together) {
+    if (await progress("Creating lock", async (step) => { made = await createLock(input, step); return made.hash; })) {
       document.querySelector("dialog")?.remove();
       share(made.invite);
     }

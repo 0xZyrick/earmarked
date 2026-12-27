@@ -49,8 +49,8 @@ export function form(title, { intro, fields, confirm, check = () => "" }) {
 
 export function share(link) {
   const input = el("input", { type: "text", readOnly: true, value: link, onfocus: (e) => e.target.select() });
-  const status = note("Anyone with this link can see the lock and chip in.");
-  open("Invite family", [input, status], [
+  const status = note("Send this to the person who will release it, and to anyone chipping in.");
+  open("Share this lock", [input, status], [
     ["Close", "ghost", (close) => close()],
     ["WhatsApp", "outline", () => window.open(`https://wa.me/?text=${encodeURIComponent(`Help with school fees: ${link}`)}`, "_blank", "noopener")],
     ["Copy link", "primary", async () => {
