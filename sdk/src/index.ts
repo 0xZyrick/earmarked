@@ -1,9 +1,10 @@
 import { Address, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { EarmarkedError, explain } from "./errors.js";
-import type { Plan, StepInput } from "./plan.js";
+import { checkLock, type Lock, type NewLock } from "./lock.js";
+import { TESTNET_DEPLOYMENT } from "./network.js";
 
 export * from "./errors.js";
-export * from "./plan.js";
+export * from "./lock.js";
 
 export interface Config {
   contractId: string;
@@ -14,50 +15,29 @@ export interface Config {
   source: string;
 }
 
-/** The shared testnet deployment. Testnet resets wipe it; override any field to use your own. */
+/** The shared testnet deployment. Override any field to use your own. */
 export const TESTNET: Readonly<Config> = {
-  contractId: "CCV2P35BURDLVDWPTFIONUACOSJHIQUXYFJXLFNU73QBRVGM4FU52KU4",
-  tokenId: "CDQXLAP3WLIVOVH5AUTEPILNERHNNDJIE3RGE7YJGK6U4DOZAQZ3DZDO",
+  ...TESTNET_DEPLOYMENT,
   rpcUrl: "https://soroban-testnet.stellar.org",
   networkPassphrase: "Test SDF Network ; September 2015",
-  source: "GBH2LO7AFMCEDSXBHNQXHGB7WM7D5IUAKTTQ2E4A65PPQKME6SS3N5K7",
 };
 
 const address = (a: string): xdr.ScVal => new Address(a).toScVal();
 const u64 = (n: bigint): xdr.ScVal => nativeToScVal(n, { type: "u64" });
-const u32 = (n: number): xdr.ScVal => nativeToScVal(n, { type: "u32" });
+const i128 = (n: bigint): xdr.ScVal => nativeToScVal(n, { type: "i128" });
+const amountOf = (v: xdr.ScVal) => scValToNative(v) as bigint;
 
-export function encodeSteps(steps: StepInput[]): xdr.ScVal {
-  return xdr.ScVal.scvVec(
-    steps.map((s) =>
-      nativeToScVal(
-        { amount: s.amount, label: s.label, provider: new Address(s.provider) },
-        { type: { amount: ["symbol", "i128"], label: ["symbol", "string"], provider: ["symbol", null] } },
-      ),
-    ),
-  );
-}
-
-export interface NewPlan {
-  payer: string;
-  recipient: string;
-  steps: StepInput[];
-  deadline: Date;
-}
-
-/** The contract's rules, checked before any network call so the message can be specific. */
-export function checkPlan(p: NewPlan, now = new Date()): void {
-  const bad = (message: string): never => {
-    throw new EarmarkedError("BAD_PLAN", message);
-  };
-  if (p.steps.length < 1 || p.steps.length > 10) bad("A plan needs 1 to 10 steps.");
-  const left = p.deadline.getTime() - now.getTime();
-  if (!(left > 0 && left <= 90 * 86_400_000)) bad("The deadline must be in the future, at most 90 days away.");
-  for (const s of p.steps) {
-    if (s.amount <= 0n) bad(`"${s.label}" needs an amount above zero.`);
-    if (s.provider === p.payer || s.provider === p.recipient)
-      bad(`The provider of "${s.label}" must be a different wallet from the payer and recipient.`);
-  }
+/** The arguments of `create_lock`, in the contract's order. */
+export function encodeNewLock(l: NewLock): xdr.ScVal[] {
+  return [
+    address(l.opener),
+    nativeToScVal(l.label, { type: "string" }),
+    address(l.payee),
+    address(l.releaser),
+    i128(l.target),
+    u64(BigInt(Math.floor(l.deadline.getTime() / 1000))),
+    i128(l.first ?? 0n),
+  ];
 }
 
 /**
@@ -73,6 +53,8 @@ export class Earmarked {
 
   private async build<T>(method: string, args: xdr.ScVal[], parse: (v: xdr.ScVal) => T = () => undefined as T) {
     const { contractId, rpcUrl, networkPassphrase, source } = this.config;
+    if (!contractId || !source)
+      throw new EarmarkedError("NOT_DEPLOYED", "No contract is configured. Pass contractId, tokenId and source.");
     try {
       const tx = await contract.AssembledTransaction.build<T>({
         contractId, rpcUrl, networkPassphrase, publicKey: source, method, args, parseResultXdr: parse,
@@ -84,44 +66,34 @@ export class Earmarked {
     }
   }
 
-  /** Signed by the payer. Locks the total of all steps. `tx.result` is the new plan number. */
-  async createPlan(p: NewPlan) {
-    checkPlan(p);
-    const deadline = BigInt(Math.floor(p.deadline.getTime() / 1000));
-    return this.build<bigint>(
-      "create_plan",
-      [address(p.payer), address(p.recipient), encodeSteps(p.steps), u64(deadline)],
-      (v) => scValToNative(v) as bigint,
-    );
+  /** Signed by the opener. `tx.result` is the new lock number. */
+  async createLock(lock: NewLock) {
+    checkLock(lock);
+    return this.build<bigint>("create_lock", encodeNewLock(lock), amountOf);
   }
 
-  /** Signed by the step's provider. */
-  confirmStep(planId: bigint, step: number) {
-    return this.build<void>("confirm_step", [u64(planId), u32(step)]);
+  /** Signed by the contributor. */
+  contribute(lockId: bigint, from: string, amount: bigint) {
+    return this.build<void>("contribute", [u64(lockId), address(from), i128(amount)]);
   }
 
-  /** Signed by the recipient. Pays the provider. */
-  approveStep(planId: bigint, step: number) {
-    return this.build<void>("approve_step", [u64(planId), u32(step)]);
+  /** Signed by the contributor. Returns their whole share. `tx.result` is the amount. */
+  withdraw(lockId: bigint, from: string) {
+    return this.build<bigint>("withdraw", [u64(lockId), address(from)], amountOf);
   }
 
-  /** Signed by the payer. Returns unconfirmed steps. */
-  cancel(planId: bigint) {
-    return this.build<bigint>("cancel", [u64(planId)], (v) => scValToNative(v) as bigint);
+  /** Signed by the releaser. Pays the full target to the payee. */
+  release(lockId: bigint) {
+    return this.build<void>("release", [u64(lockId)]);
   }
 
-  /** Only after the deadline. Money can only go to the payer. */
-  refundExpired(planId: bigint) {
-    return this.build<bigint>("refund_expired", [u64(planId)], (v) => scValToNative(v) as bigint);
+  /** Only after the deadline. Any wallet may send it; the money only goes to `owner`. */
+  refund(lockId: bigint, owner: string) {
+    return this.build<bigint>("refund", [u64(lockId), address(owner)], amountOf);
   }
 
-  async getPlan(planId: bigint): Promise<Plan> {
-    const tx = await this.build<Plan>("get_plan", [u64(planId)], (v) => {
-      const plan = scValToNative(v);
-      // Soroban encodes unit enum variants as a one-item list.
-      for (const step of plan.steps) step.status = step.status[0];
-      return plan as Plan;
-    });
+  async getLock(lockId: bigint): Promise<Lock> {
+    const tx = await this.build<Lock>("get_lock", [u64(lockId)], (v) => scValToNative(v) as Lock);
     return tx.result;
   }
 }
