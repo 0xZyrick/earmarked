@@ -305,7 +305,7 @@ function pagePeople() {
       cell("NAME", h("div", { class: "who" }, contactIcon(c), h("b", {}, c.name)), "name"),
       cell("TYPE", pill(c.type === "school" ? "School" : "Family", "blue"), "type"),
       cell("ACCOUNT / WALLET", h("span", { class: "mono" }, short(c.address)), "account"),
-      cell("STATUS", c.type === "school" ? pill("Verified recipient", "green") : pill("Contributor", "gray"), "status"),
+      cell("STATUS", c.type === "school" ? pill(c.isDemo ? "Demo recipient" : "Verified recipient", "green") : pill("Contributor", "gray"), "status"),
       cell("ACTIONS", dotsBtn((e) => {
         e.stopPropagation();
         open();
@@ -516,7 +516,7 @@ function contactPanel(c) {
           "div",
           { class: "detail-row" },
           h("span", { class: "small-label" }, "Privacy note"),
-          h("span", { class: "detail-val" }, "Saved locally in your app database (not published on-chain).")
+          h("span", { class: "detail-val" }, c.isDemo ? "Built into the demo and shared with all users." : "Saved locally in your app database (not published on-chain).")
         ),
         h(
           "div",

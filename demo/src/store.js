@@ -17,12 +17,28 @@ const kit = new SmartAccountKit({
 const load = (k, d) => JSON.parse(localStorage.getItem(`em.${k}`) ?? "null") ?? d;
 const save = (k, v) => localStorage.setItem(`em.${k}`, JSON.stringify(v));
 const short = (a) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+const DEMO_SCHOOL_ADDRESS = "CDZAISDYZLV7WT6RFD7AX2UUQL2HWNE4LXTFOSDC4ZHUBT2KMWAK6CFL";
+const DEMO_SCHOOL = {
+  id: DEMO_SCHOOL_ADDRESS,
+  address: DEMO_SCHOOL_ADDRESS,
+  name: "Westwood Academy",
+  type: "school",
+  tone: "blue",
+  initials: "WA",
+  sub: "Shared testnet demo school",
+  statLabel: "Availability",
+  stat: "Shared with all demo users",
+  isDemo: true,
+};
 const linked = new URLSearchParams(location.search).get("lock");
 if (/^\d+$/.test(linked ?? "")) save("locks", [...new Set([linked, ...load("locks", [])])]);
 
 export const state = {
   user: { name: "You", initials: "Y", address: "", device: "This device’s passkey" },
-  balance: 0, contacts: load("contacts", []), locks: [], activity: [],
+  balance: 0,
+  contacts: [DEMO_SCHOOL, ...load("contacts", []).filter((c) => c.id !== DEMO_SCHOOL.id)],
+  locks: [],
+  activity: [],
 };
 const subs = new Set();
 export const subscribe = (fn) => subs.add(fn);
