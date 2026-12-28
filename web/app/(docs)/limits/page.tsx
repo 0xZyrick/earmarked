@@ -8,7 +8,37 @@ export const metadata: Metadata = {
     "Deadlines, cancelling, refunds, and what the contract cannot do yet.",
 };
 
-const RULES: { title: string; body: string }[] = [{"title": "Deadlines", "body": "Up to 90 days, set when the lock opens."}, {"title": "Release", "body": "Only the releaser, only when full, only once. The contract does not check that anything was delivered."}, {"title": "Taking money back", "body": "Contributors can withdraw any time before release, even after the lock is full."}, {"title": "Refunds", "body": "After the deadline each share goes back to its owner. Someone has to call it; nothing is automatic."}, {"title": "Size", "body": "Up to 20 contributors. A new one gives at least 1/20 of the target, unless paying exactly what is left."}, {"title": "No delete or cancel", "body": "A lock stays on chain until released or expired."}, {"title": "No lock lists", "body": "Your app keeps lock numbers or shares links."}, {"title": "Testnet only", "body": "Test USDC, unaudited, no real money."}];
+const RULES: { title: string; body: string }[] = [
+  { title: "Deadlines", body: "Up to 90 days, set when the lock opens." },
+  {
+    title: "Release",
+    body: "Only the releaser can release, only when fully funded, and only once. The contract does not verify that anything was delivered.",
+  },
+  {
+    title: "Taking money back",
+    body: "Contributors can withdraw their whole share any time before release, even after the lock is full.",
+  },
+  {
+    title: "Refunds",
+    body: "After the deadline, each share can be refunded to its owner. Someone must submit each refund; nothing is automatic.",
+  },
+  {
+    title: "Contributor limits",
+    body: "A lock holds up to 20 contributors. Each new share must meet the minimum contribution (target ÷ 20, rounded up), unless it exactly fills the remaining target and no existing share is under the minimum.",
+  },
+  {
+    title: "No delete or cancel",
+    body: "A lock stays on-chain until it is released or expires.",
+  },
+  {
+    title: "No lock lists",
+    body: "Your app stores lock numbers or shares links; the contract does not provide a list of locks.",
+  },
+  {
+    title: "Testnet only",
+    body: "Uses test USDC. The contract is unaudited; do not use real funds.",
+  },
+];
 
 function NextCard({ href, title, sub }: { href: string; title: string; sub: string }) {
   return (

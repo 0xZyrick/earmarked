@@ -6,6 +6,7 @@ import SearchBox from "./SearchBox";
 import { IconLock, IconGitHub, IconChevron } from "./icons";
 
 const TABS = [
+  { href: "/docs", label: "Overview" },
   { href: "/quickstart", label: "Quickstart" },
   { href: "/reference", label: "Reference" },
   { href: "/errors", label: "Errors" },
@@ -16,7 +17,7 @@ const TABS = [
 const GROUPS = [
   {
     label: "Overview",
-    items: [{ href: "/", label: "Introduction" }],
+    items: [{ href: "/docs", label: "Documentation home" }],
   },
   {
     label: "Get started",
@@ -43,7 +44,8 @@ export default function DocsShell({
 }: Readonly<{ children: React.ReactNode }>) {
   const path = usePathname();
 
-  const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+  const isActive = (href: string) =>
+    path === href || (href !== "/" && path.startsWith(`${href}/`));
 
   return (
     <div className="docs">
@@ -69,7 +71,12 @@ export default function DocsShell({
         </div>
         <nav className="docs-tabs" aria-label="Docs sections">
           {TABS.map((t) => (
-            <Link key={t.href} href={t.href} className={`docs-tab ${isActive(t.href) ? "active" : ""}`}>
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`docs-tab ${isActive(t.href) ? "active" : ""}`}
+              aria-current={isActive(t.href) ? "page" : undefined}
+            >
               {t.label}
             </Link>
           ))}
@@ -89,6 +96,7 @@ export default function DocsShell({
                   key={it.href}
                   href={it.href}
                   className={`side-item ${isActive(it.href) ? "active" : ""}`}
+                  aria-current={isActive(it.href) ? "page" : undefined}
                 >
                   {it.label}
                 </Link>

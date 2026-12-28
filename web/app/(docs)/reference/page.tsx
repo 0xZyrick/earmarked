@@ -49,6 +49,79 @@ function NextCard({ href, title, sub }: { href: string; title: string; sub: stri
   );
 }
 
+const FUNCTIONS = [
+  {
+    id: "testnet",
+    name: "Earmarked.testnet()",
+    sign: "Nobody signs",
+    signClass: "sign-none",
+    returns: "a client",
+    description: "Creates a client configured for the deployed Stellar testnet contract.",
+  },
+  {
+    id: "createLock",
+    name: "createLock({ opener, label, payee, releaser, target, deadline, first? })",
+    sign: "Opener signs",
+    signClass: "sign-payer",
+    returns: "transaction; result is the lock number",
+    description:
+      "Opens a lock with an optional first share. The payee and releaser must differ; the deadline can be at most 90 days away.",
+  },
+  {
+    id: "contribute",
+    name: "contribute(lockId, from, amount)",
+    sign: "Contributor signs",
+    signClass: "sign-payer",
+    returns: "transaction",
+    description:
+      "Adds a share without exceeding the target. A lock has at most 20 contributors. New contributors must meet the minimum share (target ÷ 20, rounded up), except when paying the exact remainder and no existing share is below the minimum.",
+  },
+  {
+    id: "withdraw",
+    name: "withdraw(lockId, from)",
+    sign: "Contributor signs",
+    signClass: "sign-payer",
+    returns: "transaction",
+    description: "Returns the contributor's whole share any time before release.",
+  },
+  {
+    id: "release",
+    name: "release(lockId)",
+    sign: "Releaser signs",
+    signClass: "sign-recipient",
+    returns: "transaction",
+    description:
+      "Sends the full target to the payee. Only the releaser can call it, once the target is met and before the deadline.",
+  },
+  {
+    id: "refund",
+    name: "refund(lockId, owner)",
+    sign: "Anyone can call",
+    signClass: "sign-anyone",
+    returns: "transaction",
+    description:
+      "After the deadline, returns one share to its owner. Each share requires a separate call.",
+  },
+  {
+    id: "getLock",
+    name: "getLock(lockId)",
+    sign: "Nobody signs",
+    signClass: "sign-none",
+    returns: "the lock",
+    description:
+      "Reads the label, payee, releaser, target, deadline, shares, and release status.",
+  },
+  {
+    id: "actionsFor",
+    name: "actionsFor(lock, wallet)",
+    sign: "Nobody signs",
+    signClass: "sign-none",
+    returns: "allowed actions",
+    description:
+      "Returns the actions available to a wallet. Related helpers include minContribution, raised, remaining, usdc, formatUsdc, and explain.",
+  },
+];
+
 export default function Reference() {
   return (
     <div className="doc">
@@ -67,7 +140,20 @@ export default function Reference() {
         nothing. Exact signatures and types ship with the package.
       </div>
 
-      <div className="fn-group"><FnCard id="testnet" name="Earmarked.testnet()" sign="Nobody signs" signClass="sign-none" returns="a client">Points at the deployed testnet contract.</FnCard><FnCard id="createLock" name="createLock({ opener, label, payee, releaser, target, deadline, first? })" sign="Opener signs" signClass="sign-payer" returns="transaction to sign, result is the lock number">Opens a lock, with an optional first share. Payee and releaser must differ. Deadline up to 90 days.</FnCard><FnCard id="contribute" name="contribute(lockId, from, amount)" sign="Contributor signs" signClass="sign-payer" returns="transaction to sign">Adds to the lock, never past the target. At most 20 contributors; a new one gives at least 1/20 of the target.</FnCard><FnCard id="withdraw" name="withdraw(lockId, from)" sign="Contributor signs" signClass="sign-payer" returns="transaction to sign">Takes back your whole share, any time before release.</FnCard><FnCard id="release" name="release(lockId)" sign="Releaser signs" signClass="sign-recipient" returns="transaction to sign">Sends the full target to the payee, once, on or before the deadline.</FnCard><FnCard id="refund" name="refund(lockId, owner)" sign="Anyone can call" signClass="sign-anyone" returns="transaction to sign">After the deadline, returns one share to its owner. Each share needs its own call.</FnCard><FnCard id="getLock" name="getLock(lockId)" sign="Nobody signs" signClass="sign-none" returns="the lock">Label, payee, releaser, target, deadline, shares and whether it was released.</FnCard><FnCard id="actionsFor" name="actionsFor(lock, wallet)" sign="Nobody signs" signClass="sign-none" returns="allowed actions">Which buttons to show this wallet. Also: minContribution, raised, remaining, usdc, formatUsdc, explain.</FnCard></div>
+      <div className="fn-group">
+        {FUNCTIONS.map((fn) => (
+          <FnCard
+            key={fn.id}
+            id={fn.id}
+            name={fn.name}
+            sign={fn.sign}
+            signClass={fn.signClass}
+            returns={fn.returns}
+          >
+            {fn.description}
+          </FnCard>
+        ))}
+      </div>
 
       <div className="next-cards">
         <NextCard

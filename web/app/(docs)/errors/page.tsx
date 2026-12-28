@@ -7,7 +7,53 @@ export const metadata: Metadata = {
   description: "Each message, why it happens and what to do.",
 };
 
-const ROWS: { msg: string; why: string; fix: string }[] = [{"msg": "That lock does not exist.", "why": "Wrong lock number, or a link from an older contract.", "fix": "Ask for a new link."}, {"msg": "The lock was rejected.", "why": "Bad label, deadline or target, or payee equals releaser.", "fix": "Fix the form and try again."}, {"msg": "That is more than the lock still needs.", "why": "The amount passes the target.", "fix": "Give the remaining amount or less."}, {"msg": "A new contributor must give at least 1/20 of the target.", "why": "The first share is too small.", "fix": "Give more, or exactly what is left."}, {"msg": "This lock already has 20 contributors.", "why": "Every place is taken.", "fix": "An existing contributor can add more."}, {"msg": "The lock has not reached its target.", "why": "Release was tried too early, or someone withdrew.", "fix": "Wait until it is full."}, {"msg": "The deadline has passed.", "why": "No more contributions or release.", "fix": "Return each share with refund."}, {"msg": "This lock has already been paid out.", "why": "It was released.", "fix": "Nothing to do."}, {"msg": "This wallet does not have enough test USDC.", "why": "Balance is too low.", "fix": "Get test money, then retry."}];
+const ROWS: { msg: string; why: string; fix: string }[] = [
+  {
+    msg: "That lock does not exist.",
+    why: "The lock number is wrong, or the link points to an older contract.",
+    fix: "Check the lock number or ask for a current link.",
+  },
+  {
+    msg: "The lock was rejected.",
+    why: "The label, deadline, or target is invalid, or the payee is the releaser.",
+    fix: "Correct the lock details and try again.",
+  },
+  {
+    msg: "That is more than the lock still needs.",
+    why: "The contribution would put the total above the target.",
+    fix: "Contribute the remaining amount or less.",
+  },
+  {
+    msg: "A new contributor must give at least 1/20 of the target.",
+    why: "The contribution is below the minimum share.",
+    fix: "Check minContribution, or give the exact remainder if no other share is below the minimum.",
+  },
+  {
+    msg: "This lock already has 20 contributors.",
+    why: "The contributor limit has been reached.",
+    fix: "An existing contributor can add another share.",
+  },
+  {
+    msg: "The lock has not reached its target.",
+    why: "Release was attempted before the target was met, or a contributor withdrew.",
+    fix: "Re-read the lock and wait until it is fully funded.",
+  },
+  {
+    msg: "The deadline has passed.",
+    why: "Contributions and release are no longer allowed.",
+    fix: "Refund each share to its owner.",
+  },
+  {
+    msg: "This lock has already been paid out.",
+    why: "The releaser has already released the funds.",
+    fix: "No action is needed.",
+  },
+  {
+    msg: "This wallet does not have enough test USDC.",
+    why: "The wallet balance is below the contribution amount.",
+    fix: "Get test USDC, then retry.",
+  },
+];
 
 function NextCard({ href, title, sub }: { href: string; title: string; sub: string }) {
   return (
@@ -48,9 +94,18 @@ export default function Errors() {
         </div>
         {ROWS.map((r) => (
           <div className="err-row" key={r.msg}>
-            <div className="err-msg">&ldquo;{r.msg}&rdquo;</div>
-            <div className="err-why">{r.why}</div>
-            <div className="err-fix">{r.fix}</div>
+            <div className="err-msg">
+              <span className="err-mobile-label">Message</span>
+              &ldquo;{r.msg}&rdquo;
+            </div>
+            <div className="err-why">
+              <span className="err-mobile-label">Why it happens</span>
+              {r.why}
+            </div>
+            <div className="err-fix">
+              <span className="err-mobile-label">What to do</span>
+              {r.fix}
+            </div>
           </div>
         ))}
       </div>

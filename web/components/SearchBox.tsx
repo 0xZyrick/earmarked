@@ -7,6 +7,7 @@ import { IconSearch } from "./icons";
 type Entry = { title: string; sub: string; href: string; kind: "Guide" | "API" | "Rule"; keys: string };
 
 const INDEX: Entry[] = [
+  { title: "Documentation", sub: "Start here and choose a guide", href: "/docs", kind: "Guide", keys: "" },
   { title: "Quickstart", sub: "Open your first lock", href: "/quickstart", kind: "Guide", keys: "" },
   { title: "testnet", sub: "Points at the deployed testnet contract", href: "/reference#testnet", kind: "API", keys: "" },
   { title: "createLock", sub: "Opens a lock, with an optional first share", href: "/reference#createLock", kind: "API", keys: "" },

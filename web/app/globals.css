@@ -1208,6 +1208,7 @@ button { font-family: inherit; }
 }
 .err-msg { font-family: var(--mono); font-size: 13px; color: var(--mint-2); line-height: 1.55; }
 .err-why, .err-fix { font-size: 14px; color: var(--dim); line-height: 1.6; }
+.err-mobile-label { display: none; }
 
 /* limits */
 
@@ -1411,10 +1412,30 @@ button { font-family: inherit; }
   .err-head { display: none; }
   .srch { max-width: none; }
   .srch-kbd { display: none; }
-  .docs-top { gap: 10px; }
+  .docs-top { gap: 10px; padding: 0 16px; }
+  .docs-top .brand { flex: none; }
+  .docs-top .brand-name { display: none; }
+  .docs-top-right { gap: 8px; }
+  .srch { min-width: 0; }
+  .docs-tabs { padding: 0 16px; }
+  .docs-tab { padding: 10px 12px; }
   .net-badge { display: none; }
+  .err-mobile-label {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .err-msg .err-mobile-label { color: var(--mint); }
   .docs-foot { flex-direction: column; }
   .footer-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+  .docs-top .gh-link { display: none; }
 }
 
 /* ---------------- reduced motion ---------------- */

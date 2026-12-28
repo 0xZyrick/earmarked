@@ -154,7 +154,10 @@ export default function Landing() {
             </Reveal>
           </div>
         </div>
-        <span className="lm-scroll-cue" aria-hidden="true" />
+        <a className="lm-scroll-cue" href="#problem">
+          <span>Scroll to explore</span>
+          <i aria-hidden="true" />
+        </a>
       </section>
 
       {/* ---------------------------- PROBLEM ----------------------------- */}
@@ -619,6 +622,40 @@ export default function Landing() {
               </div>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      {/* --------------------------- NEXT STEP ---------------------------- */}
+      <section className="lm-sec lm-end" id="next-step">
+        <div className="lm-wrap">
+          <Reveal>
+            <div className="lm-end-panel">
+              <div className="lm-end-orbit" aria-hidden="true">
+                <i />
+                <i />
+                <span />
+              </div>
+              <div className="lm-end-copy">
+                <span className="lm-pill lm-pill-dark">One clear next step</span>
+                <h2 className="lm-h2">See the whole journey for yourself.</h2>
+                <p className="lm-body">
+                  Open a testnet lock, bring people in, and follow a payment
+                  through to its destination.
+                </p>
+                <div className="lm-end-actions">
+                  <Link href="/demo" className="lm-btn lm-btn-light">
+                    Try the demo
+                    <IconArrow />
+                  </Link>
+                  <Link href="/quickstart" className="lm-end-link">
+                    Read the developer docs
+                    <IconArrow size={14} />
+                  </Link>
+                </div>
+                <span className="lm-end-note">Testnet only · Unaudited · No real money</span>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
     </>
