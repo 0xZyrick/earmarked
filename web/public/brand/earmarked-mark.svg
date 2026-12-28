@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Earmarked">
+  <path d="M22 0H64L100 36V78A22 22 0 0 1 78 100H22A22 22 0 0 1 0 78V22A22 22 0 0 1 22 0Z" fill="#f2f2ef"/>
+  <path d="M64 0L100 36H74A10 10 0 0 1 64 26Z" fill="#8c8c87"/>
+  <path d="M24 24H52V36H36V64H76V76H24Z" fill="#111111"/>
+  <rect x="36" y="44" width="16" height="12" fill="#111111"/>
+  <circle cx="66" cy="50" r="10" fill="#111111"/>
+  <circle cx="66" cy="50" r="3.5" fill="#8c8c87"/>
+</svg>

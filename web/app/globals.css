@@ -183,9 +183,10 @@ button { font-family: inherit; }
   border-radius: 9px;
   display: grid;
   place-items: center;
-  background: var(--text);
+  background: transparent;
   color: #0b0b0c;
 }
+.brand-mark img { display: block; }
 .brand-name { font-family: var(--head); font-weight: 700; font-size: 15px; letter-spacing: 0.14em; }
 .net-badge {
   font-family: var(--mono);

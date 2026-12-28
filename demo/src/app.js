@@ -129,7 +129,7 @@ var userCard = (s) => h(
 var brand = () => h(
   "a",
   { class: "brand", href: "#/home" },
-  h("span", { class: "brand-mark" }, icon("cap", 20)),
+  h("span", { class: "brand-mark" }, h("img", { src: "/brand/earmarked-education.svg", width: "34", height: "34", alt: "" })),
   h("span", { class: "brand-name" }, "Earmarked for Education")
 );
 var navItem = (key, label, ic, exact) => h(

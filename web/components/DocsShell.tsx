@@ -53,7 +53,7 @@ export default function DocsShell({
         <div className="docs-top">
           <Link href="/" className="brand">
             <span className="brand-mark">
-              <IconLock size={16} />
+              <img src="/brand/earmarked-mark.svg" width="16" height="16" alt="" />
             </span>
             <span className="brand-name">EARMARKED</span>
             <span className="net-badge">Testnet</span>

@@ -32,6 +32,11 @@ export const metadata: Metadata = {
   title: "Earmarked · Money that only pays for what you meant",
   description:
     "Lock test USDC for school or care. It's released only when the provider delivers and the recipient approves.",
+  icons: {
+    icon: "/brand/earmarked-mark.svg",
+    shortcut: "/brand/earmarked-mark.svg",
+    apple: "/brand/earmarked-mark.svg",
+  },
 };
 
 export default function RootLayout({
