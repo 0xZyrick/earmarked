@@ -47,6 +47,44 @@ export function form(title, { intro, fields, confirm, check = () => "" }) {
   });
 }
 
+export function confirmSchoolPayment({ school, fee, amount }) {
+  return new Promise((resolve) => {
+    const formattedAmount = `$${Number(amount).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+    const recipient = el("div", { className: "send-recipient" },
+      el("div", { className: "send-recipient-avatar", textContent: school.initials ?? "SC" }),
+      el("div", { className: "send-recipient-copy" },
+        el("strong", { className: "send-recipient-name", textContent: school.name }),
+        el("code", {
+          className: "send-recipient-address",
+          textContent: `${school.address.slice(0, 8)}…${school.address.slice(-6)}`,
+          title: school.address,
+        })
+      )
+    );
+    const total = el("div", { className: "send-total" },
+      el("span", { className: "send-total-label", textContent: "YOU'RE SENDING" }),
+      el("strong", { className: "send-total-amount", textContent: formattedAmount }),
+      el("span", { className: "send-total-currency", textContent: "Test USDC · Stellar testnet" })
+    );
+    const details = el("div", { className: "send-detail" },
+      el("span", { textContent: "For" }),
+      el("strong", { textContent: fee || "School fees" })
+    );
+    const warning = el("div", { className: "send-warning", role: "note" },
+      el("span", { className: "send-warning-icon", "aria-hidden": "true", textContent: "!" }),
+      el("span", { textContent: "Once confirmed, this payment can’t be reversed." })
+    );
+
+    open("Review school payment", [total, recipient, details, warning], [
+      ["Cancel", "ghost", (close) => { close(); resolve(false); }],
+      [`Send ${formattedAmount}`, "primary", (close) => { close(); resolve(true); }],
+    ], { locked: true });
+  });
+}
+
 export function share(link) {
   const input = el("input", { type: "text", readOnly: true, value: link, onfocus: (e) => e.target.select() });
   const status = note("Send this to the person who will release it, and to anyone chipping in.");

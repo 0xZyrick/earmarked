@@ -658,6 +658,20 @@ input { font: inherit; color: inherit; }
 .dlg { border: 0; padding: 0; width: min(440px, 92vw); }
 .dlg::backdrop { background: rgba(20, 30, 45, .45); }
 .dlg input, .dlg select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; width: 100%; box-sizing: border-box; }
+.send-total { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 16px; border: 1px solid #d9eddf; border-radius: 14px; background: linear-gradient(145deg, #f1fbf4, #fff); }
+.send-total-label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .11em; }
+.send-total-amount { margin-top: 3px; font-size: 36px; line-height: 1.1; letter-spacing: -.04em; }
+.send-total-currency { color: var(--muted); font-size: 12px; }
+.send-recipient { display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; }
+.send-recipient-avatar { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); font-size: 13px; font-weight: 700; }
+.send-recipient-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.send-recipient-name { font-size: 13px; }
+.send-recipient-address { overflow: hidden; color: var(--muted); font: 11px/1.4 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.send-detail { display: flex; justify-content: space-between; gap: 12px; padding: 0 2px; font-size: 12px; }
+.send-detail span { color: var(--muted); }
+.send-detail strong { text-align: right; }
+.send-warning { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border: 1px solid #f0dfb2; border-radius: 10px; background: #fff9e9; color: #71571b; font-size: 12px; }
+.send-warning-icon { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; font-weight: 700; }
 .dlg-chips { display: flex; gap: 6px; }
 .dlg-error { color: #b3261e; font-size: 13px; }
 .dlg-status { font-weight: 600; }

@@ -59,7 +59,7 @@ var short = (addr, keep = 4) => `${addr.slice(0, 2 + keep)}\u2026${addr.slice(-k
 var shortMid = (addr) => `${addr.slice(0, 4)}\u2026${addr.slice(-2)}`;
 
 import { state, subscribe, getState, contactById, addContact, signIn, restore, refresh, createLock, actions, act, explain, formatUsdc, contractId, signOut, getTestMoney, validAddress, removeLock } from "./store.js";
-import { form, open, share, progress } from "./ui.js";
+import { form, open, share, progress, confirmSchoolPayment } from "./ui.js";
 
 async function doAction(l, a) {
   const to = contactById(l.contactId), balance = getState().balance;
@@ -75,10 +75,13 @@ async function doAction(l, a) {
     if (!v) return;
     amount = v.amount;
   } else {
-    const ask = a.type === "release" ? ["Send to school", `Send $${l.funded} to ${to.name} (${to.address}). This cannot be undone.`]
-      : a.type === "withdraw" ? ["Take back my share", `$${formatUsdc(a.amount)} returns to your wallet.`]
-      : ["Return share", `$${formatUsdc(a.amount)} returns to ${contactById(a.owner).name}.`];
-    if (!await form(ask[0], { intro: ask[1], fields: [], confirm: "Confirm" })) return;
+    if (a.type === "release") {
+      if (!await confirmSchoolPayment({ school: to, fee: l.fee, amount: l.funded })) return;
+    } else {
+      const ask = a.type === "withdraw" ? ["Take back my share", `$${formatUsdc(a.amount)} returns to your wallet.`]
+        : ["Return share", `$${formatUsdc(a.amount)} returns to ${contactById(a.owner).name}.`];
+      if (!await form(ask[0], { intro: ask[1], fields: [], confirm: "Confirm" })) return;
+    }
   }
   const title = a.type === "release" ? "Sending to school" : a.type === "contribute" ? `Chipping in $${amount}` : "Returning money";
   await progress(title, (step) => act(l, a, amount, step));
