@@ -6,3 +6,4 @@ dist/
 .env
 dist/
 .env.local
+.vercel
