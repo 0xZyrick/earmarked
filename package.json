@@ -1,1 +1,1 @@
-{"private":true,"type":"module","dependencies":{"@openzeppelin/relayer-plugin-channels":"0.21.1"}}
+{"private":true,"type":"module","engines":{"node":"22.x"},"dependencies":{"@openzeppelin/relayer-plugin-channels":"0.21.1"}}

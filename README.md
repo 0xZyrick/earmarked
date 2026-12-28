@@ -24,7 +24,7 @@ Unaudited, testnet only.
     bash scripts/deploy.sh
     cd demo && npm run dev         # open port 5173 in a real browser tab
 
-## Run the demo (Node 22.12+)
+## Run the demo (Node 22.18+)
 Needs Rust and the Stellar CLI.
 
     rustup target add wasm32v1-none
