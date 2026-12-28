@@ -1,6 +1,6 @@
 // Local fee relayer: runs inside the Vite dev server, so the API key never reaches the browser.
 // Get a free testnet key at https://channels.openzeppelin.com/testnet/gen
-import { ChannelsClient } from "@openzeppelin/relayer-plugin-channels";
+import { ChannelsClient } from "@openzeppelin/relayer-plugin-channels/dist/client/index.js";
 import type { Plugin } from "vite";
 
 export function relayer(apiKey: string | undefined): Plugin {

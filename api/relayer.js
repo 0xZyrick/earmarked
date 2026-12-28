@@ -1,5 +1,6 @@
 // Hosted version of demo/relayer.ts (Vercel function). Testnet only.
-import { ChannelsClient } from "@openzeppelin/relayer-plugin-channels";
+// The package barrel also loads its plugin handler and the Stellar SDK CommonJS bundle.
+import { ChannelsClient } from "@openzeppelin/relayer-plugin-channels/dist/client/index.js";
 
 export default async function handler(req, res) {
   const fail = (status, error) => res.status(status).json({ success: false, error });
