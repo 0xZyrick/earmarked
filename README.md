@@ -41,7 +41,3 @@ Stellar testnet only. Unaudited. No real money.
     cd ../demo && npm install && npm run dev
 
 The demo needs `CHANNELS_API_KEY` and `FAUCET_SECRET` in `demo/.env.local`. It uses a self-issued test USDC, not Circle's.
-
-## Old and new
-Old (pre-hackathon): [CarePass](https://github.com/0xZyrick/carepass).
-New (hackathon): everything in this repo.
