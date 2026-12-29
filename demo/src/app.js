@@ -308,7 +308,7 @@ function pagePeople() {
       cell("NAME", h("div", { class: "who" }, contactIcon(c), h("b", {}, c.name)), "name"),
       cell("TYPE", pill(c.type === "school" ? "School" : "Family", "blue"), "type"),
       cell("ACCOUNT / WALLET", h("span", { class: "mono" }, short(c.address)), "account"),
-      cell("STATUS", c.type === "school" ? pill(c.isDemo ? "Demo recipient" : "Verified recipient", "green") : pill("Contributor", "gray"), "status"),
+      cell("STATUS", c.type === "school" ? pill(c.isDemo ? "Demo recipient" : "Saved recipient", "green") : pill("Contributor", "gray"), "status"),
       cell("ACTIONS", dotsBtn((e) => {
         e.stopPropagation();
         open();
@@ -397,7 +397,7 @@ function pageAccount() {
           "Your smart account",
           h("span", { class: "mono" }, short(s.user.address)),
           h("button", { class: "copybtn", "aria-label": "Copy address", onclick: () => copyText(s.user.address, "Address copied") }, icon("copy", 15)),
-          pill("Verified", "green")
+          pill("Testnet", "green")
         ),
         kv("Authentication device", s.user.device)
       )
@@ -480,7 +480,7 @@ function receiptPanel(l) {
     paid ? h(
       "footer",
       { class: "panel-foot" },
-            h("span", { class: "panel-caption" }, "\u{1F512} Verified permanently on-chain.")
+            h("span", { class: "panel-caption" }, "\u{1F512} Recorded on-chain.")
     ) : l.status === "collecting" && l.funded >= l.target && l.releasedById === "you" ? h(
       "footer",
       { class: "panel-foot" },

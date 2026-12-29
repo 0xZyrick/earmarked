@@ -1,55 +1,47 @@
 # Earmarked on Stellar
 
-Send money that can only be spent on what you sent it for.
+Send money that can only go where you meant it to.
 
-Money sent for a purpose (care, school) can only be used for that purpose.
-The payer locks USDC in a plan, the provider confirms a step, the recipient approves it, and the provider is paid.
+A payer locks USDC for a purpose, such as school fees, naming who gets paid and who releases it. Family can add to the same lock.
+When it reaches the target, the releaser sends it to the payee. Until then each person can take back their own share.
 
-## Status
-Deployed to Stellar testnet. A full payment (lock, confirm, approve) has run with three passkey wallets.
-Unaudited, testnet only.
+- Demo: https://education.earmarked.wippo.online/
+- Website and docs: https://earmarked.wippo.online/
+- SDK: https://www.npmjs.com/package/earmarked (setup guide: [sdk/AGENTS.md](sdk/AGENTS.md))
+
+Stellar testnet only. Unaudited. No real money.
 
 ## Proof on testnet
-- Contract: [CCV2P35B…52KU4](https://lab.stellar.org/r/testnet/contract/CCV2P35BURDLVDWPTFIONUACOSJHIQUXYFJXLFNU73QBRVGM4FU52KU4)
-- [Money locked](https://stellar.expert/explorer/testnet/tx/40c46d23927916a8c59a71fbcfb3c2316af1b593ed09999ebafbfb675e09a13c)
-- [Provider confirms](https://stellar.expert/explorer/testnet/tx/5b54f57c07a497f5f34cd6e4130d8a154e68d8a47f86c32205c1a33013920fbe)
-- [Recipient approves, provider paid](https://stellar.expert/explorer/testnet/tx/50b1081f02a4b140950aa9595d3c3c7abbb8a66565eff71bfdbd4202018c5b69)
+- [Contract CCQ5…M3RP](https://stellar.expert/explorer/testnet/contract/CCQ5FSTZCNROZX4CDTASFHXKCM6CW2QMKF5I2PD4BO22LKO3T6A3M3RP)
 
-## Test
-    cargo test --lib
-    cd sdk && npm install && npm test
+### One payer
+- [Lock created with first contribution](https://stellar.expert/explorer/testnet/tx/b32f06d8e8a1e898ac016dd7e7f4066973cb6d5a04461a0ba3bae9b137ee565b)
+- [Release to payee](https://stellar.expert/explorer/testnet/tx/d0bf8adf4af891023b89cb78d8c3b6b1cee02321fde8579ae5b5d504ac8ef2d7)
 
-## GitHub Codespaces
-    bash scripts/setup.sh          # once
-    bash scripts/deploy.sh
-    cd demo && npm run dev         # open port 5173 in a real browser tab
-
-## Run the demo (Node 22.18+)
-Needs Rust and the Stellar CLI.
-
-    rustup target add wasm32v1-none
-    ./scripts/deploy.sh            # deploys to testnet, writes demo/.env
-    cd sdk && npm install && npm run build
-    cd ../demo && npm install && npm run dev
-
-In the page: create three wallets (payer, recipient, provider) and note each address.
-Give the payer test USDC with `./scripts/mint.sh <payer C address>`.
-Sign in as payer and lock money, as provider and confirm, then as recipient and approve.
-
-The demo uses a self-issued test USDC, not Circle's, and its own fee relayer (demo/relayer.ts), which needs CHANNELS_API_KEY in demo/.env.local.
+### Group
+- [Lock created](https://stellar.expert/explorer/testnet/tx/0a7e34d254f5edef4b040bbdd2f357e1f59ee66b7445f23d02343f37b1c550ab)
+- [Contribution 1: 100 USDC](https://stellar.expert/explorer/testnet/tx/f631e0618ee1ed497e05fb0a0de2c9f9048ba303540114f038e7b1c2497f9fa5)
+- [Contribution 2: 200 USDC](https://stellar.expert/explorer/testnet/tx/8eb0e997c84c7c4f9cf7f202bb0c3524209bcd52678c8e1929a5752ef8711dac)
+- [Withdrawal: 100 USDC](https://stellar.expert/explorer/testnet/tx/5241deb68559b2cb2c7d596abd5c712d008a9b9fa849d2424c8f7b977bcb1f84)
+- [Contribution 3: 200 USDC](https://stellar.expert/explorer/testnet/tx/06447907015c4614fdd8fff6c0e4be422fda357eed682078e5ec23e3ac382abe)
+- [Release to payee: 400 USDC](https://stellar.expert/explorer/testnet/tx/e1ca9c1601934313b00fd328a8f7038fe2664651279182eba711cb1f40666cc3)
 
 ## Rules
-- `create_plan` (payer): locks the total; up to 10 steps, deadline up to 90 days
-- `confirm_step` (provider), then `approve_step` (recipient): pays the provider
-- `cancel` (payer): refunds unconfirmed steps only
-- `refund_expired` (anyone, after the deadline): refunds all unpaid steps to the payer.
-  Contracts cannot run by themselves, so an app or person must call this.
+- `create_lock`, `contribute`, `withdraw`, `release`, `refund`, `get_lock`
+- Release needs the full target, on or before the deadline (up to 90 days), once.
+- Up to 20 contributors. A new one gives at least 1/20 of the target, unless paying exactly what is left.
+- After the deadline each share can be returned to its owner. Nothing moves by itself.
+- The contract does not check that anything was delivered.
+
+## Run it
+    cargo test
+    bash scripts/setup.sh                       # once
+    bash scripts/deploy.sh                      # optional: your own testnet deployment
+    cd sdk && npm install && npm test && npm run build
+    cd ../demo && npm install && npm run dev
+
+The demo needs `CHANNELS_API_KEY` and `FAUCET_SECRET` in `demo/.env.local`. It uses a self-issued test USDC, not Circle's.
 
 ## Old and new
-Old (pre-hackathon): [CarePass](https://github.com/0xZyrick/carepass), whose pass vault already has
-step escrow needing provider and patient signatures.
-New (hackathon): everything in this repo. A standalone contract, separate confirm and approve
-transactions, a deadline refund, and no CarePass-specific registry.
-
-## Prior art
-Milestone escrow (Trustless Work) and passkey escrow approval (latch-trustless-work-proof) already exist on Stellar.
+Old (pre-hackathon): [CarePass](https://github.com/0xZyrick/carepass).
+New (hackathon): everything in this repo.

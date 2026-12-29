@@ -156,7 +156,7 @@ Helpers: `actionsFor`, `minContribution`, `raised`, `remaining`, `minShare`, `us
 ## Test money
 
 Contributors need test USDC, and only the token's owner can mint the shared one. To mint your own,
-clone https://github.com/melvina0x/earmark, run `scripts/deploy.sh`, then `scripts/mint.sh <wallet> 500`,
+clone https://github.com/0xZyrick/earmarked, run `scripts/deploy.sh`, then `scripts/mint.sh <wallet> 500`,
 and pass `Earmarked.testnet({ contractId, tokenId, source })`. For `npx earmarked check`, set
 `EARMARKED_CONTRACT_ID`, `EARMARKED_TOKEN_ID` and `EARMARKED_SOURCE`.
 A payee that is a normal `G...` account needs a USDC trustline; a passkey wallet does not.

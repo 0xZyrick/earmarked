@@ -1,3 +1,4 @@
+import Proof from "@/components/Proof";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
 import ScrollFX from "@/components/ScrollFX";
@@ -295,7 +296,7 @@ export default function Landing() {
                       <i />
                       <i />
                     </span>
-                    <span className="lm-plus">+24</span>
+                    <span className="lm-plus">+5</span>
                   </span>
                   <span className="lm-lock-when">
                     <IconCalendar />
@@ -344,7 +345,7 @@ export default function Landing() {
                     <b>Release to the school</b>
                     <span>When the target is met and payment is due</span>
                   </span>
-                  <span className="lm-state lm-state-amber">Scheduled</span>
+                  <span className="lm-state lm-state-amber">Manual</span>
                 </div>
                 <div className="lm-console-row">
                   <span className="lm-dot lm-dot-navy" />
@@ -474,6 +475,12 @@ export default function Landing() {
       </section>
 
       {/* -------------------------- FOR DEVELOPERS ------------------------- */}
+      <section className="lm-sec" id="proof">
+        <div style={{ maxWidth: 1080, margin: "0 auto", padding: "0 24px" }}>
+          <Proof />
+        </div>
+      </section>
+
       <section className="lm-sec lm-dev" id="developers">
         <div className="lm-dev-bg" aria-hidden="true">
           <Waveform />
@@ -544,7 +551,7 @@ export default function Landing() {
                         <i />
                         <i />
                         <i />
-                        +24
+                        +5
                       </span>
                     </div>
                   </div>
@@ -590,10 +597,10 @@ export default function Landing() {
                       <span>total locked</span>
                     </div>
                     <div className="lm-mock-status">
-                      <span className="lm-mock-chip">Scheduled</span>
+                      <span className="lm-mock-chip">Due</span>
                       <span className="lm-mock-date">
                         <IconCalendar />
-                        Releases 14 Jan, 2027
+                        14 Jan, 2027
                       </span>
                     </div>
                   </div>

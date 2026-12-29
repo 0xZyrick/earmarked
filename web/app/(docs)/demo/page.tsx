@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Proof from "@/components/Proof";
 import { IconArrow } from "@/components/icons";
 
 export const metadata: Metadata = {
@@ -33,6 +34,7 @@ export default function Demo() {
         {DEMO ? <a className="btn btn-mint btn-sm" href={DEMO} target="_blank" rel="noopener">Open the live demo</a> : <p>The demo link is being set up.</p>}
       </div>
       <div className="note-card">Create a passkey wallet, press Get test money, then open a lock. Testnet only, no real money.</div>
+      <Proof />
       <div className="next-cards">
         <NextCard href="/quickstart" title="Quickstart" sub="Run the same flow from the SDK." />
         <NextCard href="/limits" title="Rules and limits" sub="What the contract enforces." />
