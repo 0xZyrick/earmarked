@@ -59,7 +59,7 @@ var short = (addr, keep = 4) => `${addr.slice(0, 2 + keep)}\u2026${addr.slice(-k
 var shortMid = (addr) => `${addr.slice(0, 4)}\u2026${addr.slice(-2)}`;
 
 import { state, subscribe, getState, contactById, addContact, signIn, restore, refresh, createLock, actions, act, explain, formatUsdc, contractId, signOut, getTestMoney, validAddress, removeLock } from "./store.js";
-import { form, open, share, progress, confirmSchoolPayment } from "./ui.js";
+import { form, open, share, progress, confirmSchoolPayment, confirmMoneyAction } from "./ui.js";
 
 async function doAction(l, a) {
   const to = contactById(l.contactId), balance = getState().balance;
@@ -77,14 +77,37 @@ async function doAction(l, a) {
   } else {
     if (a.type === "release") {
       if (!await confirmSchoolPayment({ school: to, fee: l.fee, amount: l.funded })) return;
+    } else if (a.type === "withdraw") {
+      if (!await confirmMoneyAction({
+        title: "Take back your share?",
+        amount: formatUsdc(a.amount),
+        fee: l.fee,
+        description: "This removes your contribution from the lock and returns it to your wallet.",
+        confirm: "Withdraw to my wallet",
+      })) return;
     } else {
-      const ask = a.type === "withdraw" ? ["Take back my share", `$${formatUsdc(a.amount)} returns to your wallet.`]
-        : ["Return share", `$${formatUsdc(a.amount)} returns to ${contactById(a.owner).name}.`];
-      if (!await form(ask[0], { intro: ask[1], fields: [], confirm: "Confirm" })) return;
+      const owner = contactById(a.owner);
+      if (!await confirmMoneyAction({
+        title: "Return this contribution?",
+        amount: formatUsdc(a.amount),
+        fee: l.fee,
+        description: `This sends the selected share back to ${owner.name}.`,
+        confirm: `Return to ${owner.name}`,
+      })) return;
     }
   }
-  const title = a.type === "release" ? "Sending to school" : a.type === "contribute" ? `Chipping in $${amount}` : "Returning money";
-  await progress(title, (step) => act(l, a, amount, step));
+  const title = a.type === "release" ? "Sending to school" : a.type === "contribute" ? `Chipping in $${amount}`
+    : a.type === "withdraw" ? "Taking back your share" : `Returning share to ${contactById(a.owner).name}`;
+  const actionAmount = a.type === "release" ? Number(l.funded)
+    : a.type === "contribute" ? Number(amount) : Number(formatUsdc(a.amount));
+  const success = a.type === "release"
+    ? { successTitle: "Payment sent", successMessage: `${money(actionAmount)} was sent to ${to.name} and confirmed on Stellar testnet.` }
+    : a.type === "contribute"
+      ? { successTitle: "Contribution confirmed", successMessage: `${money(actionAmount)} was added to “${l.fee}”.` }
+      : a.type === "withdraw"
+        ? { successTitle: "Share withdrawn", successMessage: `${money(actionAmount)} was withdrawn from “${l.fee}” and returned to your wallet.` }
+        : { successTitle: "Share returned", successMessage: `${money(actionAmount)} was returned to ${contactById(a.owner).name} from “${l.fee}”.` };
+  await progress(title, (step) => act(l, a, amount, step), success);
 }
 var actionLabel = (a) => a.type === "contribute" ? "Chip in" : a.type === "withdraw" ? "Take back my share" : a.type === "release" ? "Send to school" : `Return $${formatUsdc(a.amount)} to ${contactById(a.owner).name}`;
 
@@ -362,7 +385,12 @@ function activityTable(s) {
 }
 function pageAccount() {
   const s = getState();
-  const faucet = () => progress("Adding $500 test money", async (step) => { step("Minting on testnet, up to a minute…"); await getTestMoney(); }, { signs: false });
+  const faucet = () => progress("Adding $500 test money", async (step) => { step("Minting on testnet, up to a minute…"); await getTestMoney(); }, {
+    signs: false,
+    successTitle: "Test money added",
+    successMessage: "Your demo balance has been updated.",
+    checkMessage: "Check your test balance before trying again; the money may already have arrived.",
+  });
   return [
     pageHead(
       "Account",
@@ -547,11 +575,54 @@ function panelEl() {
 }
 var s_lock = (id) => getState().locks.find((l) => l.id === id);
 var s_contact = (id) => contactById(id);
-function selectBox(options, selectedId, onPick) {
+let selectMenuId = 0;
+function selectBox(options, selectedId, onPick, label) {
   let current = options.find((o) => o.id === selectedId) ?? options[0];
   const showCheck = options.length > 1;
-  const btnEl = h("button", { class: "select-btn", type: "button", "aria-haspopup": "listbox" });
+  const id = `lock-select-${++selectMenuId}`;
+  const btnEl = h("button", { class: "select-btn", type: "button", "aria-haspopup": "listbox", "aria-expanded": "false", "aria-controls": id, "aria-label": label });
   const menu = h("div", { class: "select-menu", role: "listbox", hidden: true });
+  menu.id = id;
+  menu.setAttribute("aria-label", label);
+  const root = h("div", { class: "select" }, btnEl, menu);
+  let isOpen = false;
+  const position = () => {
+    const rect = btnEl.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom - 12;
+    const above = rect.top - 12;
+    const opensAbove = below < Math.min(menu.scrollHeight, 220) && above > below;
+    const height = Math.min(280, Math.max(88, opensAbove ? above : below));
+    const width = Math.min(rect.width, window.innerWidth - 24);
+    menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
+    menu.style.width = `${width}px`;
+    menu.style.maxHeight = `${height}px`;
+    menu.style.top = opensAbove
+      ? `${Math.max(12, rect.top - height - 6)}px`
+      : `${Math.min(window.innerHeight - height - 12, rect.bottom + 6)}px`;
+  };
+  const close = (returnFocus = false) => {
+    if (!isOpen) return;
+    isOpen = false;
+    menu.hidden = true;
+    btnEl.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", onOutside);
+    document.removeEventListener("scroll", onReposition, true);
+    window.removeEventListener("resize", onReposition);
+    if (returnFocus) btnEl.focus();
+  };
+  const onOutside = (e) => { if (!root.contains(e.target)) close(); };
+  const onReposition = () => { if (isOpen) position(); };
+  const show = (focusSelected = false) => {
+    if (isOpen) return;
+    isOpen = true;
+    menu.hidden = false;
+    btnEl.setAttribute("aria-expanded", "true");
+    position();
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
+    if (focusSelected) menu.querySelector('[aria-selected="true"]')?.focus();
+  };
   const paint = () => {
     btnEl.replaceChildren(
       h(
@@ -567,7 +638,21 @@ function selectBox(options, selectedId, onPick) {
       { class: `select-opt ${o.id === current.id ? "active" : ""}`, role: "option", "aria-selected": o.id === current.id, type: "button", onclick: (e) => {
         e.stopPropagation();
         pick(o.id);
-      } },
+        }, onkeydown: (e) => {
+          const choices = [...menu.querySelectorAll('[role="option"]')];
+          const index = choices.indexOf(e.currentTarget);
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            close(true);
+          } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            choices[(index + (e.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length]?.focus();
+          } else if (e.key === "Home" || e.key === "End") {
+            e.preventDefault();
+            choices[e.key === "Home" ? 0 : choices.length - 1]?.focus();
+          }
+        } },
       o.face()
     )));
   };
@@ -575,24 +660,44 @@ function selectBox(options, selectedId, onPick) {
     current = options.find((o) => o.id === id) ?? current;
     paint();
     onPick(id);
-    close();
-  };
-  const close = () => {
-    menu.hidden = true;
+      close(true);
   };
   btnEl.addEventListener("click", (e) => {
     e.stopPropagation();
-    menu.hidden = !menu.hidden;
+      isOpen ? close() : show();
   });
-  document.addEventListener("click", close, { once: true });
+  btnEl.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        show(true);
+      } else if (e.key === "Escape" && isOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+  });
+  menu.addEventListener("keydown", (e) => e.stopPropagation());
+  menu.addEventListener("click", (e) => e.stopPropagation());
   paint();
-  return h("div", { class: "select" }, btnEl, menu);
+  return root;
 }
 function modalEl() {
   const s = getState();
   if (!s.contacts.some((c) => c.type === "school")) {
-    return h("div", { class: "overlay", onclick: () => { ui.modal = false; render(); } },
-      h("div", { class: "modal-card" }, h("div", { class: "modal-body" }, "Add the school first, under People & Schools.")));
+      const close = () => { ui.modal = false; render(); };
+      return h("div", { class: "overlay", onclick: close },
+        h("div", { class: "modal-card empty-modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "empty-modal-title", onclick: (e) => e.stopPropagation() },
+          h("header", { class: "modal-head" },
+            h("div", {}, h("h2", { id: "empty-modal-title" }, "Add a school to get started"), h("p", { class: "pagesub" }, "A lock needs a school to send the payment to.")),
+            h("button", { class: "iconbtn", "aria-label": "Close", onclick: close }, icon("x", 18))
+          ),
+          h("div", { class: "modal-body" }, h("p", {}, "Save the school under People & Schools, then come back to create a fee lock.")),
+          h("footer", { class: "modal-foot" },
+            h("button", { class: "btn ghost", onclick: close }, "Not now"),
+            btn("primary", "people", "Go to People & Schools", () => { close(); location.hash = "#/people"; })
+          )
+        )
+      );
   }
   const schools = s.contacts.filter((c) => c.type === "school");
   let schoolId = ui.preselect ?? schools[0].id;
@@ -606,7 +711,8 @@ function modalEl() {
     schoolId,
     (id) => {
       schoolId = id;
-    }
+    },
+    "School"
   );
   const releaserOptions = [
     { id: "you", face: () => h("span", { class: "select-face-main plain" }, icon("shield", 16), h("b", {}, `${s.user.name} (You)`)) },
@@ -618,7 +724,7 @@ function modalEl() {
   let releaserId = "you";
   const releaserSelect = selectBox(releaserOptions, "you", (id) => {
     releaserId = id;
-  });
+  }, "Who releases the funds");
   let contrib = "together";
   const choiceBtns = [
     ["just", "Just me", "I pay, someone else sends"],
@@ -665,18 +771,17 @@ function modalEl() {
     ui.preselect = null;
     render();
     let made;
-    if (await progress("Creating lock", async (step) => { made = await createLock(input, step); return made.hash; })) {
-      document.querySelector("dialog")?.remove();
-      share(made.invite);
+    if (await progress("Creating lock", async (step) => { made = await createLock(input, step); return made.hash; }, { showSuccess: false })) {
+      share(made.invite, { created: true, hash: made.hash });
     }
   };
   const card = h(
     "div",
-    { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-label": "Create a new lock", onclick: (e) => e.stopPropagation() },
+    { class: "modal-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "create-lock-title", onclick: (e) => e.stopPropagation() },
     h(
       "header",
       { class: "modal-head" },
-      h("div", {}, h("h2", {}, "Create a new lock"), h("p", { class: "pagesub" }, "Set aside funds for one school fee, alone or together.")),
+      h("div", {}, h("h2", { id: "create-lock-title" }, "Create a new lock"), h("p", { class: "pagesub" }, "Set aside funds for one school fee, alone or together.")),
       h("button", { class: "iconbtn", "aria-label": "Close", onclick: close }, icon("x", 18))
     ),
     h(
@@ -714,8 +819,16 @@ var routes = { home: pageHome, people: pagePeople, account: pageAccount };
 function render() {
   view.replaceChildren(shell(getState().user.address ? (routes[ui.route] ?? routes.home)() : [
     pageHead("Earmarked for Education", "Sign in with your fingerprint. Testnet only, no real money.",
-      btn("primary", "fingerprint", "Create wallet", () => progress("Creating your wallet", () => signIn(true)))),
-    btn("outline", null, "I already have one", () => progress("Signing in", async () => { await signIn(false); }))]));
+      btn("primary", "fingerprint", "Create wallet", () => progress("Creating your wallet", () => signIn(true), {
+        successTitle: "Your account is ready",
+        successMessage: "Your smart account is set up and ready to use on Stellar testnet.",
+        checkMessage: "If an account was created, try signing in instead of creating another.",
+      }))),
+    btn("outline", null, "I already have one", () => progress("Signing in", async () => { await signIn(false); }, {
+      successTitle: "You’re signed in",
+      successMessage: "Your account is ready to use.",
+      checkMessage: "Check your connection, then try signing in again.",
+    }))]));
 }
 window.addEventListener("hashchange", () => {
   ui.route = location.hash.replace(/^#\/?/, "") || "home";
