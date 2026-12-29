@@ -17,28 +17,20 @@ const kit = new SmartAccountKit({
 const load = (k, d) => JSON.parse(localStorage.getItem(`em.${k}`) ?? "null") ?? d;
 const save = (k, v) => localStorage.setItem(`em.${k}`, JSON.stringify(v));
 const short = (a) => `${a.slice(0, 4)}…${a.slice(-4)}`;
-const DEMO_SCHOOL_ADDRESS = "CDZAISDYZLV7WT6RFD7AX2UUQL2HWNE4LXTFOSDC4ZHUBT2KMWAK6CFL";
-const DEMO_SCHOOL = {
-  id: DEMO_SCHOOL_ADDRESS,
-  address: DEMO_SCHOOL_ADDRESS,
-  name: "Westwood Academy",
-  type: "school",
-  tone: "blue",
-  initials: "WA",
-  sub: "Shared testnet demo school",
-  statLabel: "Availability",
-  stat: "Shared with all demo users",
-  isDemo: true,
-};
 const linked = new URLSearchParams(location.search).get("lock");
 if (/^\d+$/.test(linked ?? "")) save("locks", [...new Set([linked, ...load("locks", [])])]);
 
+// A ready-made payee, so a first-time visitor can try the whole flow alone.
+function withDemoSchool(saved) {
+  const id = "CDZAISDYZLV7WT6RFD7AX2UUQL2HWNE4LXTFOSDC4ZHUBT2KMWAK6CFL";
+  if (saved.some((c) => c.id === id)) return saved;
+  return [{ id, address: id, name: "Demo School", type: "school", tone: "green", initials: "DS",
+    sub: "Test wallet for trying the demo", statLabel: "Built in", stat: "Testnet only" }, ...saved];
+}
+
 export const state = {
   user: { name: "You", initials: "Y", address: "", device: "This device’s passkey" },
-  balance: 0,
-  contacts: [DEMO_SCHOOL, ...load("contacts", []).filter((c) => c.id !== DEMO_SCHOOL.id)],
-  locks: [],
-  activity: [],
+  balance: 0, contacts: withDemoSchool(load("contacts", [])), locks: [], activity: [],
 };
 const subs = new Set();
 export const subscribe = (fn) => subs.add(fn);
@@ -96,8 +88,18 @@ export async function refresh() {
     } catch { return null; } // not on this contract
   }));
   state.locks = found.filter(Boolean);
-  commit();
+  // Re-draw only when something changed, so open menus aren't closed for nothing.
+  const now = JSON.stringify([me, state.balance, state.locks], (_, v) => (typeof v === "bigint" ? String(v) : v));
+  if (now !== drawn) { drawn = now; commit(); }
 }
+let drawn = "";
+
+// Other people change locks too, so look again every 10 seconds and when the tab is reopened.
+const look = () => {
+  if (!document.hidden && !document.querySelector("dialog, .overlay")) refresh().catch(() => {});
+};
+setInterval(look, 10_000);
+document.addEventListener("visibilitychange", look);
 
 export async function signIn(create) {
   if (create) {
