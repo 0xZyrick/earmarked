@@ -39,7 +39,7 @@ export const commit = () => subs.forEach((fn) => fn());
 
 export function contactById(id) {
   return state.contacts.find((c) => c.id === id) ?? {
-    id, address: id, name: short(id), type: "school", tone: "blue", initials: id.slice(1, 3),
+    id, address: id, name: `User ${id.slice(-4)}`, type: "school", tone: "blue", initials: id.slice(1, 3),
   };
 }
 
@@ -77,11 +77,11 @@ export async function refresh() {
         status: l.released ? "paid" : "collecting", bar: l.released ? "green" : "blue",
         deadline: date(l.deadline) + (!l.released && Number(l.deadline) * 1000 < Date.now() ? " (passed)" : ""), tx: txs[id] ?? null, paidOn: l.released ? "See the transaction" : null,
         releasedById: l.releaser === me ? "you" : l.releaser,
-        releasedBy: l.releaser === me ? "You" : contactById(l.releaser).name,
+        releasedBy: l.releaser === me ? `You (${state.user.name})` : contactById(l.releaser).name,
         invite: `${location.origin}/?lock=${id}`,
         contributions: Object.entries(l.shares).map(([owner, v]) => ({
           contactId: owner === me ? "you" : owner, amount: Number(formatUsdc(v)),
-          who: owner === me ? "You" : contactById(owner).name,
+          who: owner === me ? `You (${state.user.name})` : contactById(owner).name,
           initials: owner === me ? "Y" : contactById(owner).initials,
         })),
       };
@@ -101,22 +101,29 @@ const look = () => {
 setInterval(look, 10_000);
 document.addEventListener("visibilitychange", look);
 
+// A short name from the address, so two windows are easy to tell apart.
+const nameOf = (a) => `User ${a.slice(-4)}`;
+function setMe(address) {
+  Object.assign(state.user, { address, name: nameOf(address), initials: address.slice(-2) });
+  document.title = `${state.user.name} · Earmarked`;
+}
+
 export async function signIn(create) {
   if (create) {
     const made = await kit.createWallet("Earmarked for Education", `user-${Date.now()}`, { autoSubmit: true });
     if (made.submitResult && !made.submitResult.success) throw explain(made.submitResult.error.message);
-    state.user.address = made.contractId;
+    setMe(made.contractId);
   } else {
     const found = await kit.connectWallet({ fresh: true, prompt: true });
     if (!found) throw new Error("No wallet found. Create one first.");
-    state.user.address = found.contractId;
+    setMe(found.contractId);
   }
   await refresh();
 }
 
 export async function restore() {
   const found = await kit.connectWallet().catch(() => null);
-  if (found) { state.user.address = found.contractId; await refresh(); }
+  if (found) { setMe(found.contractId); await refresh(); }
 }
 
 async function send(tx, step) {
